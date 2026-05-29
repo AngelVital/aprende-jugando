@@ -51,7 +51,7 @@ function toggleSonido() {
   btn.textContent = sonidos.habilitados ? "🔊 Sonidos: Activados" : "🔇 Sonidos: Desactivados";
 }
 
-// Registro con Firebase
+// Registro con Backend
 function registrar() {
   const nombre = document.getElementById("reg-nombre").value.trim();
   const password = document.getElementById("reg-password").value.trim();
@@ -75,58 +75,89 @@ function registrar() {
     return;
   }
 
-  const claveUsuario = nombre.toLowerCase().replace(/\s+/g, '');
-  const nuevoUsuario = { nombre, password, edad, grado, puntos: 0, nivel: 1 };
-  firebase.database().ref("usuarios/" + claveUsuario).set(nuevoUsuario);
-  alert("✅ Registro exitoso. Ahora puedes iniciar sesión.");
+  const nuevoUsuario = { nombre, password, edad, grado };
+  
+  fetch('/api/registro', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(nuevoUsuario)
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      alert("✅ Registro exitoso. Ahora puedes iniciar sesión.");
+    } else {
+      alert("❌ " + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('Error en el servidor');
+  });
 }
 
 // Login con Firebase
 // Variable global para niveles por juego
 let nivelesJuegos = {};
 
-// Login con Firebase - MODIFICADO
+// Login con Backend
 function iniciarSesion() {
   const nombre = document.getElementById("login-nombre").value.trim();
   const password = document.getElementById("login-password").value.trim();
-  const claveUsuario = nombre.toLowerCase().replace(/\s+/g, '');
   
-  firebase.database().ref("usuarios/" + claveUsuario).once("value")
-    .then(snapshot => {
-      if (!snapshot.exists()) {
-        alert("⚠️ Usuario no registrado.");
-        return;
-      }
+  fetch('/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nombre, password })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      usuario = data.usuario;
       
-      const usuarioGuardado = snapshot.val();
-      if (usuarioGuardado.password !== password) {
-        alert("❌ Contraseña incorrecta.");
-        return;
-      }
-      
-      usuario = usuarioGuardado;
-      
-      // NUEVO: Cargar niveles por juego
+      // Cargar niveles por juego
       nivelesJuegos = usuario.niveles || {};
       
       // Mantener compatibilidad con sistema anterior
       nivelActual = usuario.nivel || 1;
       
+      const claveUsuario = nombre.toLowerCase().replace(/\s+/g, '');
       localStorage.setItem('usuarioActivo', claveUsuario);
       document.getElementById("nombreUsuario").textContent = usuario.nombre;
       document.getElementById("auth-section").classList.add("hidden");
       document.getElementById("menu").classList.remove("hidden");
       document.getElementById("puntos").textContent = usuario.puntos;
-    });
+    } else {
+      alert("❌ " + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('Error en el servidor');
+  });
 }
 
-// Función actualizada para guardar en Firebase
+// Función actualizada para guardar en Backend
 function actualizarUsuarioEnFirebase() {
   const claveUsuario = usuario.nombre.toLowerCase().replace(/\s+/g, '');
-  firebase.database().ref("usuarios/" + claveUsuario).update({
-    puntos: usuario.puntos,
-    nivel: nivelActual, // mantener para compatibilidad
-    niveles: nivelesJuegos // NUEVO: niveles por juego
+  
+  fetch('/api/usuarios/' + claveUsuario, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      puntos: usuario.puntos,
+      nivel: nivelActual,
+      niveles: nivelesJuegos
+    })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (!data.success) {
+      console.error('Error actualizando usuario:', data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
   });
 }
 
@@ -152,19 +183,26 @@ function mostrarNivelJuego(nombreJuego, elementoId) {
   document.getElementById(elementoId).textContent = `Nivel: ${nivel}`;
 }
 
-// Verifica sesión activa con Firebase
+// Verifica sesión activa con Backend
 function verificarSesionActiva() {
   const claveUsuario = localStorage.getItem('usuarioActivo');
   if (!claveUsuario) return;
-  firebase.database().ref("usuarios/" + claveUsuario).once("value")
-    .then(snapshot => {
-      if (!snapshot.exists()) return;
-      usuario = snapshot.val();
-      nivelActual = usuario.nivel || 1;
-      document.getElementById("nombreUsuario").textContent = usuario.nombre;
-      document.getElementById("auth-section").classList.add("hidden");
-      document.getElementById("menu").classList.remove("hidden");
-      document.getElementById("puntos").textContent = usuario.puntos;
+  
+  fetch('/api/usuarios/' + claveUsuario)
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        usuario = data.usuario;
+        nivelActual = usuario.nivel || 1;
+        nivelesJuegos = usuario.niveles || {};
+        document.getElementById("nombreUsuario").textContent = usuario.nombre;
+        document.getElementById("auth-section").classList.add("hidden");
+        document.getElementById("menu").classList.remove("hidden");
+        document.getElementById("puntos").textContent = usuario.puntos;
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
     });
 }
 
@@ -729,33 +767,26 @@ document.addEventListener('click', function(event) {
   }
 });
 
-// Cargar usuarios y puntuaciones desde Firebase
+// Cargar usuarios y puntuaciones desde Backend
 function cargarUsuariosPuntuaciones() {
   const tabla = document.getElementById('tablaUsuarios');
   tabla.innerHTML = '<tr><td colspan="2">Cargando...</td></tr>';
 
-  // Ajusta la ruta si tu estructura es diferente
-  firebase.database().ref('usuarios').orderByChild('puntos').limitToLast(20).once('value', function(snapshot) {
-    const datos = [];
-    snapshot.forEach(function(child) {
-      const usuario = child.val();
-      datos.push({
-        nombre: usuario.nombre || child.key,
-        puntos: usuario.puntos || 0
-      });
+  fetch('/api/usuarios')
+    .then(response => response.json())
+    .then(datos => {
+      if (datos.length === 0) {
+        tabla.innerHTML = '<tr><td colspan="2">No hay datos</td></tr>';
+      } else {
+        tabla.innerHTML = datos.map(u =>
+          `<tr><td>${u.nombre}</td><td>${u.puntos}</td></tr>`
+        ).join('');
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      tabla.innerHTML = '<tr><td colspan="2">Error cargando datos</td></tr>';
     });
-
-    // Ordenar de mayor a menor puntuación
-    datos.sort((a, b) => b.puntos - a.puntos);
-
-    if (datos.length === 0) {
-      tabla.innerHTML = '<tr><td colspan="2">No hay datos</td></tr>';
-    } else {
-      tabla.innerHTML = datos.map(u =>
-        `<tr><td>${u.nombre}</td><td>${u.puntos}</td></tr>`
-      ).join('');
-    }
-  });
 }
 
 function iniciarAdivinaPlanta() {

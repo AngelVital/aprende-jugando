@@ -7,23 +7,6 @@
   <title>Aprende Jugando - Flora del Estado</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
-<script>
-  const firebaseConfig = {
-    apiKey: "AIzaSyBQiIJDqapVcCwEFRtyUEGUTvhLGQqkFOA",
-    authDomain: "proyecto-final-ids.firebaseapp.com",
-    projectId: "proyecto-final-ids",
-    storageBucket: "proyecto-final-ids.appspot.com",
-    messagingSenderId: "1029750774515",
-    appId: "1:1029750774515:web:74101434335f870c61f586",
-    measurementId: "G-BCJE6EYP0W",
-    databaseURL: "https://proyecto-final-ids-default-rtdb.firebaseio.com"
-  };
-
-  firebase.initializeApp(firebaseConfig);
-  const db = firebase.database();
-</script>
 
 <div class="ayuda-flotante">
   <button id="ayudaFija" onclick="mostrarPopupAyuda()">¿Necesitas ayuda?</button>
@@ -115,8 +98,9 @@
             </table>
           </div>
         </span>
-      </p>
-        <p><button onclick="cerrarSesion()">🚪 Cerrar sesión</button></p>
+        </p>
+          <button onclick="volverAlMenu()">⬅️ Volver al menú</button>
+          <p><button onclick="cerrarSesion()">🚪 Cerrar sesión</button></p>
       </div>
 
       <!-- Contador de intentos -->
@@ -169,8 +153,8 @@
     <!-- Galería de flores -->
     <div class="galeria-flores" id="galeriaFlores"></div>
 
-    <!-- Botón para regresar al menú -->
-    <button onclick="volverAlMenu()">⬅️ Volver al menú</button>
+     
+    
   </div>
 
   <script src="script.js"></script>

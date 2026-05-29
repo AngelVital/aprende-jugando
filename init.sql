@@ -1,0 +1,14 @@
+CREATE DATABASE IF NOT EXISTS flora_db;
+USE flora_db;
+
+CREATE TABLE IF NOT EXISTS usuarios (
+  clave VARCHAR(100) PRIMARY KEY,
+  nombre VARCHAR(100) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  edad INT NOT NULL,
+  grado VARCHAR(10) NOT NULL,
+  puntos INT DEFAULT 0,
+  nivel INT DEFAULT 1,
+  niveles JSON,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
