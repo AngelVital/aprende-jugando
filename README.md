@@ -26,8 +26,8 @@ Este proyecto utiliza Docker Compose para orquestar 3 contenedores:
 
 2. **Acceder a la aplicación:**
    - Desde la misma computadora: http://localhost
-   - Desde otra computadora en la red: http://192.168.0.104
-   - La base de datos MySQL está disponible en: localhost:3307 o 192.168.0.104:3307
+   - Desde otra computadora en la red: http://192.168.1.67 (Wi-Fi) o http://10.241.148.218 (ZeroTier)
+   - La base de datos MySQL está disponible en: localhost:3307, 192.168.1.67:3307 o 10.241.148.218:3307
 
 3. **Detener los contenedores:**
    ```bash
@@ -55,4 +55,4 @@ Este proyecto utiliza Docker Compose para orquestar 3 contenedores:
 - `PUT /api/usuarios/:clave` - Actualizar puntos y niveles
 - `GET /api/usuarios/:clave` - Obtener usuario por clave
 
-[Proyecto Final](index.html)
+[Proyecto](index.html)
