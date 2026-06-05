@@ -3,7 +3,7 @@ version: '3.8'
 services:
   nginx:
     build:
-      context: .
+      context: ./frontend
       dockerfile: Dockerfile.nginx
     ports:
       - "0.0.0.0:80:80"
@@ -14,7 +14,7 @@ services:
 
   app:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile.app
     ports:
       - "3000:3000"
@@ -38,7 +38,7 @@ services:
       - MYSQL_DATABASE=flora_db
     volumes:
       - mysql-data:/var/lib/mysql
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql
     networks:
       - app-network
 
